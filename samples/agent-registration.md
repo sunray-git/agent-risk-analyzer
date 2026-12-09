@@ -55,6 +55,23 @@
 
 ---
 
+## MAESTRO Architecture Layer Map
+
+| Layer | Label | Declared Components | Blind Spot? |
+|-------|-------|--------------------|-----------:|
+| M | Model | Claude Sonnet via Anthropic API (key fetched via AWS IAM/OIDC → Secrets Manager in CI mode) | No |
+| A | Application | Agent logic (unit-test-coverage-report-v2.md), bash/Python tool dispatch, gh CLI orchestration, write_file to TestReports/ | Partial — prompt templates not documented; no role boundaries declared |
+| E | Engineering | GitHub Actions CI pipeline (monthly), 7 external dependencies: JaCoCo, Xcode xccov, Jest, pytest, GitHub CLI, Python 3, jq, git | Yes — no version pinning, no dependency integrity controls declared |
+| S | Security | Local mode: invoking user's gh session. CI mode: secrets.GITHUB_TOKEN + AWS IAM/OIDC. AWS credentials stripped pre-run. | Yes — no NHI/service account; no invocation policy; CI token scope undeclared |
+| T | Training | Not applicable — inference-only agent; no training data, fine-tuning, or RLHF | N/A |
+| R | Runtime | GitHub Actions runner (CI) + local developer machine (local mode) | Yes — no sandbox isolation declared; LLM-generated code executes directly on host |
+| O | Operations | None declared | Yes — logging absent (SA-confirmed); no kill switch; no anomaly detection; no incident response procedure |
+
+**Layers with no declared controls:** R (Runtime), O (Operations), and significant gaps in E (Engineering) and S (Security)
+**Highest-risk absent layers:** O and R — these directly underpin ASI10 (Rogue Agent) and ASI05 (Code Execution)
+
+---
+
 ## Controls & Oversight
 
 **Existing Guardrails:**
